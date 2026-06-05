@@ -1,0 +1,915 @@
+basePath: /api/v1
+definitions:
+  auth.LoginDTO:
+    properties:
+      email:
+        type: string
+      password:
+        type: string
+    required:
+    - email
+    - password
+    type: object
+  auth.LoginResponse:
+    properties:
+      access_token:
+        type: string
+      refresh_token:
+        type: string
+      user:
+        $ref: '#/definitions/domain.User'
+    type: object
+  auth.RefreshTokenDTO:
+    properties:
+      refresh_token:
+        type: string
+    required:
+    - refresh_token
+    type: object
+  auth.RefreshTokenResponse:
+    properties:
+      access_token:
+        type: string
+    type: object
+  auth.RegisterDTO:
+    properties:
+      email:
+        type: string
+      name:
+        type: string
+      password:
+        minLength: 6
+        type: string
+    required:
+    - email
+    - name
+    - password
+    type: object
+  controller.CreateSessionDTO:
+    properties:
+      title:
+        type: string
+    type: object
+  controller.UpdateLLMConfigDTO:
+    properties:
+      base_url:
+        type: string
+      default_model:
+        type: string
+    type: object
+  domain.ChatMessage:
+    properties:
+      content:
+        type: string
+      created_at:
+        type: string
+      id:
+        type: string
+      role:
+        type: string
+      session_id:
+        type: string
+    type: object
+  domain.ChatSession:
+    properties:
+      created_at:
+        type: string
+      id:
+        type: string
+      title:
+        type: string
+      updated_at:
+        type: string
+      user_id:
+        type: string
+    type: object
+  domain.User:
+    properties:
+      created_at:
+        type: string
+      email:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      updated_at:
+        type: string
+    type: object
+  llm.ChatRequestDTO:
+    properties:
+      message:
+        type: string
+      model:
+        type: string
+      session_id:
+        type: string
+    required:
+    - message
+    type: object
+  transactions.CreateTransactionDTO:
+    properties:
+      amount:
+        type: number
+      category:
+        type: string
+      description:
+        type: string
+      type:
+        enum:
+        - INCOME
+        - EXPENSE
+        type: string
+      wallet_id:
+        type: string
+    required:
+    - amount
+    - category
+    - description
+    - type
+    - wallet_id
+    type: object
+  transactions.UpdateTransactionDTO:
+    properties:
+      amount:
+        type: number
+      category:
+        type: string
+      description:
+        type: string
+      type:
+        enum:
+        - INCOME
+        - EXPENSE
+        type: string
+    required:
+    - amount
+    - category
+    - description
+    - type
+    type: object
+  transactions.UploadEStatementResponse:
+    properties:
+      created:
+        type: integer
+      reconciled:
+        type: integer
+      skipped:
+        type: integer
+      total_processed:
+        type: integer
+    type: object
+  wallets.CreateWalletDTO:
+    properties:
+      name:
+        type: string
+    required:
+    - name
+    type: object
+  wallets.UpdateWalletDTO:
+    properties:
+      name:
+        type: string
+    required:
+    - name
+    type: object
+host: localhost:8080
+info:
+  contact: {}
+  description: This is the API server for Mono backend engine.
+  title: Mono Backend API
+  version: "1.0"
+paths:
+  /auth/login:
+    post:
+      consumes:
+      - application/json
+      description: Authenticate user and issue Access and Refresh tokens
+      parameters:
+      - description: Login Body
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/auth.LoginDTO'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/auth.LoginResponse'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+      summary: User login
+      tags:
+      - auth
+  /auth/refresh:
+    post:
+      consumes:
+      - application/json
+      description: Obtain a new access token using a valid refresh token
+      parameters:
+      - description: Refresh Token Body
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/auth.RefreshTokenDTO'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/auth.RefreshTokenResponse'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Refresh access token
+      tags:
+      - auth
+  /auth/register:
+    post:
+      consumes:
+      - application/json
+      description: Create a new user account
+      parameters:
+      - description: Register Body
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/auth.RegisterDTO'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Register a new user
+      tags:
+      - auth
+  /llm/analyze:
+    post:
+      description: Gather wallets and transactions in a date range to analyze financial
+        habits and provide saving tips, streamed using SSE
+      parameters:
+      - description: Start date filter (YYYY-MM-DD)
+        in: query
+        name: startDate
+        type: string
+      - description: End date filter (YYYY-MM-DD)
+        in: query
+        name: endDate
+        type: string
+      - description: Override LLM model
+        in: query
+        name: model
+        type: string
+      produces:
+      - text/event-stream
+      responses:
+        "200":
+          description: 'SSE stream chunks starting with ''data: '''
+          schema:
+            type: string
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Analyze personal finance (Streaming)
+      tags:
+      - llm
+  /llm/chat:
+    post:
+      consumes:
+      - application/json
+      description: Send a chat prompt to a persistent chat session (auto-creates if
+        session_id is empty) and stream the response back using Server-Sent Events
+        (SSE)
+      parameters:
+      - description: Chat Request DTO
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/llm.ChatRequestDTO'
+      produces:
+      - text/event-stream
+      responses:
+        "200":
+          description: 'SSE stream chunks starting with ''data: '''
+          schema:
+            type: string
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Chat with LLM (Streaming & Persistent)
+      tags:
+      - llm
+  /llm/config:
+    get:
+      description: Retrieve current active default model and base URL for LLM
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get LLM runtime config
+      tags:
+      - llm
+    put:
+      consumes:
+      - application/json
+      description: Change LLM base URL and default model at runtime without server
+        restart
+      parameters:
+      - description: LLM Config DTO
+        in: body
+        name: config
+        required: true
+        schema:
+          $ref: '#/definitions/controller.UpdateLLMConfigDTO'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Update LLM runtime config
+      tags:
+      - llm
+  /llm/sessions:
+    get:
+      description: Retrieve a chronological list of chat sessions/threads for the
+        user.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/domain.ChatSession'
+            type: array
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get list of chat sessions
+      tags:
+      - llm
+    post:
+      consumes:
+      - application/json
+      description: Create a new empty chat session/thread with an optional title.
+      parameters:
+      - description: Create Session Request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/controller.CreateSessionDTO'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/domain.ChatSession'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Create a new chat session manually
+      tags:
+      - llm
+  /llm/sessions/{id}:
+    delete:
+      description: Delete a specific chat session and all messages cascading from
+        it.
+      parameters:
+      - description: Session ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Delete a chat session
+      tags:
+      - llm
+  /llm/sessions/{id}/messages:
+    get:
+      description: Retrieve all bubble messages (user and assistant messages) inside
+        a specific session.
+      parameters:
+      - description: Session ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/domain.ChatMessage'
+            type: array
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get message history for a session
+      tags:
+      - llm
+  /transactions:
+    get:
+      description: Retrieve a paginated list of transactions
+      parameters:
+      - description: 'Page number (default: 1)'
+        in: query
+        name: page
+        type: integer
+      - description: 'Limit per page (default: 10)'
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get transaction list
+      tags:
+      - transactions
+  /transactions/{id}:
+    delete:
+      description: Delete transaction by ID (except reconciled ones)
+      parameters:
+      - description: Transaction ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "422":
+          description: Unprocessable Entity
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Delete transaction
+      tags:
+      - transactions
+    put:
+      consumes:
+      - application/json
+      description: Update transaction details by ID (except reconciled ones)
+      parameters:
+      - description: Transaction ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Update Transaction DTO
+        in: body
+        name: transaction
+        required: true
+        schema:
+          $ref: '#/definitions/transactions.UpdateTransactionDTO'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "422":
+          description: Unprocessable Entity
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Update transaction
+      tags:
+      - transactions
+  /transactions/estatement/upload:
+    post:
+      consumes:
+      - multipart/form-data
+      description: Upload a Mandiri bank e-statement file to reconcile pending transactions
+        and import new ones.
+      parameters:
+      - description: Wallet ID
+        in: formData
+        name: wallet_id
+        required: true
+        type: string
+      - description: Mandiri CSV Statement File
+        in: formData
+        name: file
+        required: true
+        type: file
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/transactions.UploadEStatementResponse'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Upload bank e-statement (Mandiri CSV)
+      tags:
+      - transactions
+  /transactions/manual:
+    post:
+      consumes:
+      - application/json
+      description: Create a new manual transaction with status PENDING and source
+        MANUAL
+      parameters:
+      - description: Create Transaction DTO
+        in: body
+        name: transaction
+        required: true
+        schema:
+          $ref: '#/definitions/transactions.CreateTransactionDTO'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "422":
+          description: Unprocessable Entity
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Create manual transaction
+      tags:
+      - transactions
+  /transactions/summary:
+    get:
+      description: Retrieve total income, total expense, and net balance for a given
+        month
+      parameters:
+      - description: Month format (YYYY-MM)
+        in: query
+        name: month
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get monthly transaction summary
+      tags:
+      - transactions
+  /wallets:
+    get:
+      description: Retrieve all wallets belonging to the authenticated user
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get wallet list
+      tags:
+      - wallets
+    post:
+      consumes:
+      - application/json
+      description: Create a new wallet for the authenticated user
+      parameters:
+      - description: Create Wallet DTO
+        in: body
+        name: wallet
+        required: true
+        schema:
+          $ref: '#/definitions/wallets.CreateWalletDTO'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Create wallet
+      tags:
+      - wallets
+  /wallets/{id}:
+    delete:
+      description: Delete wallet by ID
+      parameters:
+      - description: Wallet ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Delete wallet
+      tags:
+      - wallets
+    get:
+      description: Retrieve wallet details by ID
+      parameters:
+      - description: Wallet ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get wallet detail
+      tags:
+      - wallets
+    put:
+      consumes:
+      - application/json
+      description: Update wallet name by ID
+      parameters:
+      - description: Wallet ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Update Wallet DTO
+        in: body
+        name: wallet
+        required: true
+        schema:
+          $ref: '#/definitions/wallets.UpdateWalletDTO'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Update wallet
+      tags:
+      - wallets
+securityDefinitions:
+  BearerAuth:
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"
