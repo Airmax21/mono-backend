@@ -25,6 +25,9 @@ func NewHttpServer(cfg ServerConfig) *http.Server {
 	router.Use(gin.Logger())
 	router.Use(gin.Recovery())
 
+	// Serve static upload files
+	router.Static("/uploads", "./uploads")
+
 	// Swagger documentation route
 	router.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
 
@@ -46,6 +49,8 @@ func NewHttpServer(cfg ServerConfig) *http.Server {
 			authGroup.POST("/register", cfg.Container.AuthController.Register)
 			authGroup.POST("/login", cfg.Container.AuthController.Login)
 			authGroup.POST("/refresh", cfg.Container.AuthController.Refresh)
+			authGroup.POST("/profile-photo", authMiddleware.AuthMiddleware(), cfg.Container.AuthController.UploadProfilePhoto)
+			authGroup.GET("/profile", authMiddleware.AuthMiddleware(), cfg.Container.AuthController.GetProfile)
 		}
 
 		walletGroup := apiV1.Group("/wallets", authMiddleware.AuthMiddleware())
@@ -76,6 +81,7 @@ func NewHttpServer(cfg ServerConfig) *http.Server {
 			txGroup.GET("", cfg.Container.TxController.GetList)
 			txGroup.PUT("/:id", cfg.Container.TxController.Update)
 			txGroup.GET("/summary", cfg.Container.TxController.GetSummary)
+			txGroup.GET("/statistics", cfg.Container.TxController.GetStatistics)
 		}
 
 		budgetGroup := apiV1.Group("/budgets", authMiddleware.AuthMiddleware())

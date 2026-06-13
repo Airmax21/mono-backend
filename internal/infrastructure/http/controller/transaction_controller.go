@@ -344,3 +344,37 @@ func (ctrl *TransactionController) GetSummary(c *gin.Context) {
 		"data":    summary,
 	})
 }
+
+// GetStatistics godoc
+// @Summary      Get transaction statistics
+// @Description  Retrieve transaction statistics (total income, total expense, percentage changes, and weekly expenses) for a given month
+// @Tags         transactions
+// @Produce      json
+// @Param        month  query     string  false  "Month format (YYYY-MM)"
+// @Success      200    {object}  map[string]interface{}
+// @Failure      400    {object}  map[string]interface{}
+// @Failure      401    {object}  map[string]interface{}
+// @Failure      500    {object}  map[string]interface{}
+// @Security     BearerAuth
+// @Router       /transactions/statistics [get]
+func (ctrl *TransactionController) GetStatistics(c *gin.Context) {
+	userID, ok := ctrl.getUserID(c)
+	if !ok {
+		return
+	}
+
+	month := c.Query("month")
+	stats, err := ctrl.queryTxUseCase.GetStatistics(c.Request.Context(), userID, month)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"success": false,
+			"error":   err.Error(),
+		})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"success": true,
+		"data":    stats,
+	})
+}

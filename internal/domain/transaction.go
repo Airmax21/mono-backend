@@ -26,6 +26,18 @@ type TransactionSummary struct {
 	NetBalance   float64 `json:"net_balance"`
 }
 
+type TransactionStatistics struct {
+	TotalRevenue                float64   `json:"total_revenue"`
+	RevenueChange               float64   `json:"revenue_change"`
+	RevenuePercentageChange     float64   `json:"revenue_percentage_change"`
+	TotalExpenditure            float64   `json:"total_expenditure"`
+	ExpenditureChange           float64   `json:"expenditure_change"`
+	ExpenditurePercentageChange float64   `json:"expenditure_percentage_change"`
+	WeeklyExpenses              []float64 `json:"weekly_expenses"`
+	WeeklyRevenue               []float64 `json:"weekly_revenue"`
+}
+
+
 type TransactionRepository interface {
 	Save(ctx context.Context, tx *Transaction) error
 	FindByID(ctx context.Context, userID string, id string) (*Transaction, error)

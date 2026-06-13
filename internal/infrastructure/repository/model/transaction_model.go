@@ -2,6 +2,7 @@ package model
 
 import (
 	"database/sql/driver"
+	"fmt"
 	"time"
 
 	"github.com/google/uuid"
@@ -20,13 +21,55 @@ const (
 	StatusReconciled TxStatus = "RECONCILED"
 )
 
-func (t *TxType) Scan(value interface{}) error { *t = TxType(value.([]byte)); return nil }
+func (t *TxType) Scan(value interface{}) error {
+	if value == nil {
+		*t = ""
+		return nil
+	}
+	switch v := value.(type) {
+	case []byte:
+		*t = TxType(v)
+	case string:
+		*t = TxType(v)
+	default:
+		*t = TxType(fmt.Sprintf("%v", v))
+	}
+	return nil
+}
 func (t TxType) Value() (driver.Value, error)  { return string(t), nil }
 
-func (t *TxSource) Scan(value interface{}) error { *t = TxSource(value.([]byte)); return nil }
+func (t *TxSource) Scan(value interface{}) error {
+	if value == nil {
+		*t = ""
+		return nil
+	}
+	switch v := value.(type) {
+	case []byte:
+		*t = TxSource(v)
+	case string:
+		*t = TxSource(v)
+	default:
+		*t = TxSource(fmt.Sprintf("%v", v))
+	}
+	return nil
+}
 func (t TxSource) Value() (driver.Value, error)  { return string(t), nil }
 
-func (t *TxStatus) Scan(value interface{}) error { *t = TxStatus(value.([]byte)); return nil }
+func (t *TxStatus) Scan(value interface{}) error {
+	if value == nil {
+		*t = ""
+		return nil
+	}
+	switch v := value.(type) {
+	case []byte:
+		*t = TxStatus(v)
+	case string:
+		*t = TxStatus(v)
+	default:
+		*t = TxStatus(fmt.Sprintf("%v", v))
+	}
+	return nil
+}
 func (t TxStatus) Value() (driver.Value, error)  { return string(t), nil }
 
 type TransactionModel struct {

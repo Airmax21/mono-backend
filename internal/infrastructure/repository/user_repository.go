@@ -28,6 +28,7 @@ func (r *GormUserRepository) Save(ctx context.Context, u *domain.User) error {
 		Name:         u.Name,
 		Email:        u.Email,
 		PasswordHash: u.PasswordHash,
+		ProfilePhoto: u.ProfilePhoto,
 		CreatedAt:    u.CreatedAt,
 		UpdatedAt:    u.UpdatedAt,
 	}
@@ -46,6 +47,7 @@ func (r *GormUserRepository) FindByEmail(ctx context.Context, email string) (*do
 		Name:         dbModel.Name,
 		Email:        dbModel.Email,
 		PasswordHash: dbModel.PasswordHash,
+		ProfilePhoto: dbModel.ProfilePhoto,
 		CreatedAt:    dbModel.CreatedAt,
 		UpdatedAt:    dbModel.UpdatedAt,
 	}, nil
@@ -62,6 +64,7 @@ func (r *GormUserRepository) FindByID(ctx context.Context, id string) (*domain.U
 		Name:         dbModel.Name,
 		Email:        dbModel.Email,
 		PasswordHash: dbModel.PasswordHash,
+		ProfilePhoto: dbModel.ProfilePhoto,
 		CreatedAt:    dbModel.CreatedAt,
 		UpdatedAt:    dbModel.UpdatedAt,
 	}, nil

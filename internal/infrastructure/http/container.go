@@ -42,7 +42,7 @@ func NewAppContainer(db *gorm.DB) *AppContainer {
 	registerUseCase := auth.NewRegisterUseCase(userRepository)
 	loginUseCase := auth.NewLoginUseCase(userRepository, userSessionRepository)
 	refreshUseCase := auth.NewRefreshTokenUseCase(userSessionRepository)
-	authController := controller.NewAuthController(registerUseCase, loginUseCase, refreshUseCase)
+	authController := controller.NewAuthController(registerUseCase, loginUseCase, refreshUseCase, userRepository)
 
 	// Wallet Use Cases
 	createWalletUseCase := wallets.NewCreateWalletUseCase(walletRepository)

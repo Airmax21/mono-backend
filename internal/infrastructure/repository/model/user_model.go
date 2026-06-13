@@ -11,6 +11,7 @@ type UserModel struct {
 	Name         string    `gorm:"type:varchar(100);not null"`
 	Email        string    `gorm:"type:varchar(100);unique;not null;index"`
 	PasswordHash string    `gorm:"type:varchar(255);not null"`
+	ProfilePhoto string    `gorm:"type:varchar(255)"`
 	CreatedAt    time.Time `gorm:"type:timestamptz;not null;default:now()"`
 	UpdatedAt    time.Time `gorm:"type:timestamptz;not null;default:now()"`
 }
